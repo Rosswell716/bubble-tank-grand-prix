@@ -23,11 +23,12 @@ export const CFG = {
   roadHalfWidth: 115, // main track half-width
   shortcutHalfWidth: 52, // the castle passage is narrow on purpose
 
-  // The castle passage shortcut: branches off the left seaweed slalom, dives through the
-  // castle arch and rejoins the bottom straight before turn 1. Saves ~10% of a lap when
-  // nailed; algae at the exit punish a sloppy line.
+  // The castle passage shortcut: branches off the left seaweed slalom, threads the old
+  // castle gatehouse (between its two keeps, under the overhead arch) and rejoins the
+  // bottom straight before turn 1. Saves ~10% of a lap when nailed; algae at the exit
+  // punish a sloppy line.
   shortcutControl: [
-    [1010, 1165], [1420, 1300], [1740, 1360], [2050, 1440], [2330, 1620], [2520, 1900], [2630, 2110],
+    [1010, 1165], [1420, 1300], [1655, 1392], [1890, 1420], [2125, 1452], [2330, 1620], [2520, 1900], [2630, 2110],
   ],
   castle: { x: 1890, y: 1410 },
 

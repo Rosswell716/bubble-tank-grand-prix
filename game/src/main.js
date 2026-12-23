@@ -65,16 +65,19 @@ function boot() {
     audio.event('click', null);
   }
 
+  function quitToTitle() {
+    race = newRace({ autopilot: true });
+    screen = 'title';
+    paused = false;
+  }
+
   input.onPress = (action) => {
     if (action === 'start') {
       if (screen === 'title') startPlayerRace();
     } else if (action === 'again') {
       if (screen === 'race' && race.resultsReady) startPlayerRace();
     } else if (action === 'title') {
-      if (screen === 'race') {
-        race = newRace({ autopilot: true });
-        screen = 'title';
-      }
+      if (screen === 'race') quitToTitle();
     } else if (action === 'pause') {
       if (screen === 'race' && !race.resultsReady) paused = !paused;
     } else if (action === 'mute') {
@@ -87,12 +90,19 @@ function boot() {
     }
   };
 
-  // Title button click.
+  // Button clicks: title start, pause quit, results restart, item slot.
   function handleClicks() {
     for (const c of input.takeClicks()) {
       if (screen === 'title' && hud.startRect) {
         const r = hud.startRect;
         if (c.x >= r.x && c.x <= r.x + r.w && c.y >= r.y && c.y <= r.y + r.h) startPlayerRace();
+      }
+      if (screen === 'race' && paused && hud.quitRect) {
+        const r = hud.quitRect;
+        if (c.x >= r.x && c.x <= r.x + r.w && c.y >= r.y && c.y <= r.y + r.h) {
+          quitToTitle();
+          continue;
+        }
       }
       if (screen === 'race' && race.resultsReady) {
         // Click anywhere on the results panel area to race again.
@@ -140,7 +150,10 @@ function boot() {
     // Sound: engine + events.
     const speed01 = clamp(Math.hypot(player.vx, player.vy) / CFG.physics.maxSpeed, 0, 1.2);
     audio.update(dt, speed01, player.boostVis > 0.3 || player.allyT > 0, race.state === 'racing');
-    for (const ev of race.events) audio.event(ev.kind, ev.data);
+    for (const ev of race.events) {
+      audio.event(ev.kind, ev.data);
+      renderer.shakeOn(ev.kind);
+    }
     race.events.length = 0;
     // Status line for screen readers.
     if (status && race.state === 'racing' && Math.floor(time) % 2 === 0) {
@@ -159,7 +172,7 @@ function boot() {
       hud.drawTitle(ctx, view, time, hover);
     } else {
       hud.draw(ctx, race, view, time, opts);
-      if (paused) hud.drawPause(ctx, view);
+      if (paused) hud.drawPause(ctx, view, hover);
     }
     if (audio.muted) {
       ctx.font = '700 14px system-ui, sans-serif';
@@ -172,7 +185,13 @@ function boot() {
         input.mouse.x >= hud.startRect.x && input.mouse.x <= hud.startRect.x + hud.startRect.w &&
         input.mouse.y >= hud.startRect.y && input.mouse.y <= hud.startRect.y + hud.startRect.h ? 'start' : null;
       canvas.style.cursor = hover === 'start' ? 'pointer' : 'default';
+    } else if (paused) {
+      hover = input.mouse.inside && hud.quitRect &&
+        input.mouse.x >= hud.quitRect.x && input.mouse.x <= hud.quitRect.x + hud.quitRect.w &&
+        input.mouse.y >= hud.quitRect.y && input.mouse.y <= hud.quitRect.y + hud.quitRect.h ? 'quit' : null;
+      canvas.style.cursor = hover === 'quit' ? 'pointer' : 'default';
     } else {
+      hover = null;
       canvas.style.cursor = 'default';
     }
     handleClicks();

@@ -452,73 +452,107 @@ export class Renderer {
     // Sandy plinth.
     g.fillStyle = 'rgba(46,89,125,0.30)';
     g.beginPath();
-    g.ellipse(6, 14, 190, 120, 0, 0, TAU);
+    g.ellipse(6, 14, 250, 150, 0, 0, TAU);
     g.fill();
     const wall = '#e8d6a8';
     const wallDark = '#c9b183';
+    const wallDeep = '#b89c6d';
     const roof = '#e08b5f';
     const roofDark = '#b96a45';
-    // Back wall (arch top).
-    g.fillStyle = wall;
-    g.beginPath();
-    g.roundRect(-150, -160, 300, 210, 18);
-    g.fill();
-    g.strokeStyle = wallDark;
-    g.lineWidth = 6;
-    g.stroke();
-    // Crenellations.
-    g.fillStyle = wall;
-    for (let i = 0; i < 6; i += 1) {
-      g.fillRect(-144 + i * 50, -196, 30, 44);
-      g.strokeStyle = wallDark;
-      g.strokeRect(-144 + i * 50, -196, 30, 44);
-    }
-    // The arch: a dark passage the shortcut runs through.
-    g.fillStyle = '#20415e';
-    g.beginPath();
-    g.moveTo(-92, 50);
-    g.lineTo(-92, -60);
-    g.quadraticCurveTo(0, -150, 92, -60);
-    g.lineTo(92, 50);
-    g.lineTo(52, 50);
-    g.lineTo(52, -52);
-    g.quadraticCurveTo(0, -108, -52, -52);
-    g.lineTo(-52, 50);
-    g.closePath();
-    g.fill();
-    g.strokeStyle = '#17324a';
-    g.lineWidth = 5;
-    g.stroke();
-    // Towers either side of the arch.
-    for (const tx of [-128, 128]) {
+    const gate = '#20415e';
+
+    const keep = (kx, ky) => {
+      g.save();
+      g.translate(kx, ky);
+      // Body.
       g.fillStyle = wall;
-      g.beginPath();
-      g.roundRect(tx - 46, -150, 92, 210, 14);
-      g.fill();
       g.strokeStyle = wallDark;
       g.lineWidth = 6;
+      g.beginPath();
+      g.roundRect(-70, -100, 140, 200, 12);
+      g.fill();
       g.stroke();
+      // Stone courses.
+      g.strokeStyle = 'rgba(160,135,95,0.5)';
+      g.lineWidth = 2.5;
+      for (let r = 0; r < 5; r += 1) {
+        g.beginPath();
+        g.moveTo(-62, -70 + r * 34);
+        g.lineTo(62, -70 + r * 34);
+        g.stroke();
+      }
+      for (let r = 0; r < 4; r += 1) {
+        g.beginPath();
+        g.moveTo(-62 + (r % 2 ? 0 : 34), -70 + r * 34);
+        g.lineTo(-62 + (r % 2 ? 0 : 34), -36 + r * 34);
+        g.stroke();
+      }
+      // Crenellated crown.
+      g.fillStyle = wall;
+      g.strokeStyle = wallDark;
+      g.lineWidth = 4;
+      for (let i = 0; i < 4; i += 1) {
+        g.beginPath();
+        g.roundRect(-64 + i * 36, -132, 26, 34, 5);
+        g.fill();
+        g.stroke();
+      }
+      // Roof turret.
       g.fillStyle = roof;
       g.beginPath();
-      g.moveTo(tx - 58, -150);
-      g.lineTo(tx, -226);
-      g.lineTo(tx + 58, -150);
+      g.moveTo(-52, -100);
+      g.lineTo(0, -168);
+      g.lineTo(52, -100);
       g.closePath();
       g.fill();
       g.strokeStyle = roofDark;
       g.lineWidth = 5;
       g.stroke();
-      // Little windows.
-      g.fillStyle = '#20415e';
+      // Window and banner.
+      g.fillStyle = gate;
       g.beginPath();
-      g.arc(tx, -80, 13, 0, TAU);
+      g.arc(0, -30, 14, 0, TAU);
       g.fill();
-    }
-    // Door dots and barnacle specks for texture.
-    g.fillStyle = 'rgba(255,255,255,0.25)';
-    for (let i = 0; i < 10; i += 1) {
+      g.fillStyle = '#ff5964';
       g.beginPath();
-      g.arc(-120 + ((i * 53) % 240), -40 + ((i * 71) % 80), 4 + (i % 3) * 2, 0, TAU);
+      g.moveTo(30, -92);
+      g.lineTo(30, -58);
+      g.lineTo(48, -48);
+      g.lineTo(66, -58);
+      g.lineTo(66, -92);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = wallDeep;
+      g.lineWidth = 3;
+      g.stroke();
+      g.restore();
+    };
+
+    // The two keeps, north and south of the passage; the road threads the canyon
+    // between their walls.
+    keep(-130, -128);
+    keep(130, 168);
+
+    // The gateway's shadow lying across the passage floor: reads as driving through
+    // the deep gate between the keeps.
+    g.fillStyle = 'rgba(32,65,94,0.30)';
+    g.beginPath();
+    g.roundRect(-104, -40, 208, 100, 10);
+    g.fill();
+    // Portcullis teeth hinting at the old gate, raised against the north wall.
+    g.fillStyle = 'rgba(90,74,52,0.85)';
+    for (let i = 0; i < 6; i += 1) {
+      g.fillRect(-88 + i * 34, -44, 10, 18);
+    }
+
+    // Barnacle specks on the keeps.
+    g.fillStyle = 'rgba(255,255,255,0.28)';
+    for (let i = 0; i < 14; i += 1) {
+      const bx = -190 + ((i * 61) % 380);
+      const by = -95 + ((i * 83) % 250);
+      if (Math.abs(bx) < 108) continue; // keep the passage faces clean
+      g.beginPath();
+      g.arc(bx, by, 4 + (i % 3) * 2, 0, TAU);
       g.fill();
     }
     g.restore();
@@ -598,8 +632,16 @@ export class Renderer {
 
   // ---------------------------------------------------------------- per-frame
 
+  /** Race events the renderer shakes for: hits that should thump. */
+  shakeOn(kind) {
+    if (kind === 'spin') this.shake = Math.min(14, (this.shake ?? 0) + 9);
+    else if (kind === 'minepop' || kind === 'starhit') this.shake = Math.min(14, (this.shake ?? 0) + 11);
+    else if (kind === 'wall' || kind === 'bump') this.shake = Math.min(14, (this.shake ?? 0) + 5);
+  }
+
   update(dt) {
     this.causticT += dt;
+    if (this.shake) this.shake *= Math.exp(-6 * dt);
   }
 
   /** Camera chases its target with velocity look-ahead and clamps to the world.
@@ -635,6 +677,10 @@ export class Renderer {
     ctx.translate(w / 2, h / 2);
     ctx.scale(zoom, zoom);
     ctx.translate(-cam.x, -cam.y);
+    // Screen shake: a quick decaying jitter on big hits.
+    if (this.shake > 0.2) {
+      ctx.translate(Math.sin(t * 91) * this.shake, Math.cos(t * 83) * this.shake * 0.8);
+    }
 
     // Static world.
     ctx.drawImage(this.canvas, 0, 0);
@@ -736,6 +782,23 @@ export class Renderer {
       ctx.beginPath();
       ctx.arc(x, y, r, 0, TAU);
       ctx.fill();
+    }
+    // Caustic web: drifting wavy ripple lines, the light pattern a water surface casts.
+    ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+    ctx.lineWidth = 14;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 6; i += 1) {
+      const yBase = 260 + i * 380;
+      ctx.beginPath();
+      for (let k = 0; k <= 26; k += 1) {
+        const x = (k / 26) * CFG.world.w;
+        const y = yBase
+          + Math.sin(x * 0.004 + t * (0.5 + i * 0.13) + i * 2.1) * 60
+          + Math.sin(x * 0.011 - t * 0.8 + i) * 26;
+        if (k === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
     }
     ctx.restore();
   }
@@ -929,12 +992,21 @@ export class Renderer {
   }
 
   drawKart(ctx, kart, t) {
-    const R = 1; // scale 1: karts are drawn in world units
     const blink = kart.invulnT > 0 && Math.floor(t * 12) % 2 === 0;
+    const hop = kart.airT > 0 ? Math.sin((1 - kart.airT / 0.28) * Math.PI) * 10 : 0;
     ctx.save();
     ctx.translate(kart.x, kart.y);
+
+    // The player's pulsing gold ring: find your kart at a glance.
+    if (kart.roster.player) {
+      ctx.strokeStyle = 'rgba(255,217,77,' + (0.55 + 0.3 * Math.sin(t * 5)).toFixed(2) + ')';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 44, 0, TAU);
+      ctx.stroke();
+    }
+
     // Soft drop shadow that sinks with the hop and reads on any surface.
-    const hop = kart.airT > 0 ? Math.sin((1 - kart.airT / 0.28) * Math.PI) * 10 : 0;
     ctx.save();
     ctx.translate(5 + hop * 0.4, 12 + hop * 0.5);
     ctx.scale(1 + hop * 0.012, 1 + hop * 0.012);
@@ -946,8 +1018,35 @@ export class Renderer {
     ctx.ellipse(0, 0, 44, 28, 0, 0, TAU);
     ctx.fill();
     ctx.restore();
+
+    // Boost jets: flickering gold-and-white plumes off the rear while boosting.
+    const jetting = kart.boostVis > 0.25 || kart.allyT > 0;
+    if (jetting) {
+      for (const jy of [-11, 11]) {
+        const len = 30 + kart.boostVis * 26 + Math.sin(t * 42 + jy) * 7;
+        ctx.save();
+        ctx.translate(-32, jy);
+        // Outer plume.
+        ctx.fillStyle = 'rgba(255,224,130,0.8)';
+        ctx.beginPath();
+        ctx.moveTo(0, -7);
+        ctx.quadraticCurveTo(-len * 0.6, -4, -len, 0);
+        ctx.quadraticCurveTo(-len * 0.6, 4, 0, 7);
+        ctx.closePath();
+        ctx.fill();
+        // Hot core.
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        ctx.beginPath();
+        ctx.moveTo(0, -3.6);
+        ctx.quadraticCurveTo(-len * 0.45, -2, -len * 0.62, 0);
+        ctx.quadraticCurveTo(-len * 0.45, 2, 0, 3.6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
     ctx.rotate(kart.heading + kart.wobble);
-    if (kart.spinning) ctx.rotate(0); // heading already carries the spin
     ctx.translate(0, -hop);
     if (blink) ctx.globalAlpha = 0.45;
 
@@ -971,6 +1070,11 @@ export class Renderer {
     wheel(16, 21, steerA);
     wheel(-19, -22, 0);
     wheel(-19, 22, 0);
+
+    // Body leans into the turn: a touch of roll from the steering lock.
+    ctx.save();
+    ctx.rotate(kart.steerVis * 0.12);
+    ctx.scale(1, 1 - Math.abs(kart.steerVis) * 0.06);
 
     // Tail fin.
     ctx.fillStyle = dark;
@@ -1044,6 +1148,7 @@ export class Renderer {
     ctx.beginPath();
     ctx.arc(29, -6, 2.4, 0, TAU);
     ctx.fill();
+    ctx.restore(); // body roll
 
     // Shield bubble.
     if (kart.shieldT > 0) {
@@ -1086,7 +1191,7 @@ export class Renderer {
     }
     ctx.restore();
 
-    // Name tag and position badge (unrotated).
+    // Name tag and the player's bobbing chevron (unrotated).
     ctx.save();
     ctx.translate(kart.x, kart.y - 44 - hop);
     ctx.font = '700 15px system-ui, sans-serif';
@@ -1098,6 +1203,20 @@ export class Renderer {
     ctx.strokeText(label, 0, 0);
     ctx.fillStyle = kart.roster.player ? '#ffd94d' : '#ffffff';
     ctx.fillText(label, 0, 0);
+    if (kart.roster.player) {
+      const bob = Math.sin(t * 4) * 3;
+      ctx.translate(0, -26 + bob);
+      ctx.fillStyle = '#ffd94d';
+      ctx.strokeStyle = 'rgba(10,30,55,0.85)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-11, -12);
+      ctx.lineTo(11, -12);
+      ctx.lineTo(0, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -1134,6 +1253,12 @@ export class Renderer {
           ctx.arc(p.x - p.size * 0.2, p.y - p.size * 0.2, p.size * 0.3 * a, 0, TAU);
           ctx.fill();
         }
+      } else if (p.kind === 'pearlget' || p.kind === 'shieldpop') {
+        // Pickup and shield pops: pearly white sparkles.
+        ctx.fillStyle = `rgba(255,248,252,${(0.9 * a).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, (p.kind === 'shieldpop' ? p.size + 3 : p.size) * a + 2, 0, TAU);
+        ctx.fill();
       } else {
         ctx.fillStyle = p.kind === 'minepop' ? 'rgba(255,196,90,0.95)' : 'rgba(255,236,120,0.95)';
         ctx.beginPath();

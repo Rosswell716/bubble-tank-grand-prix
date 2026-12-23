@@ -96,6 +96,7 @@ export class ItemSystem {
             if (spot.allTaken()) spot.respawnT = CFG.pearlRespawnSec;
             kart.rouletteT = CFG.rouletteSec;
             kart.rouletteFrom = race.time;
+            race.spawnBurst(p.x, p.y, 'pearlget');
             race.onEvent('pickup', kart);
           }
         }
@@ -160,6 +161,8 @@ export class ItemSystem {
     const kind = kart.item;
     if (kind == null || kart.rouletteT > 0) return false;
     kart.item = null;
+    // A visible pop at the moment of use, right on the kart.
+    race.spawnBurst(kart.x, kart.y, kind === 'shield' ? 'shieldpop' : 'boost');
     switch (kind) {
       case 'snail':
         kart.giveBoost(1.3, 1.25);

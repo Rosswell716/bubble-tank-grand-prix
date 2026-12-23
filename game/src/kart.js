@@ -296,9 +296,13 @@ export class Kart {
     if (this.x > right - r) { this.x = right - r; this.vx = -Math.abs(this.vx) * 0.35; hit = Math.abs(this.vx); }
     if (this.y < top + r) { this.y = top + r; this.vy = Math.abs(this.vy) * 0.35; hit = Math.abs(this.vy); }
     if (this.y > bottom - r) { this.y = bottom - r; this.vy = -Math.abs(this.vy) * 0.35; hit = Math.abs(this.vy); }
-    // Castle towers: solid circles guarding the arch.
+    // Castle gatehouse: two keeps north and south of the passage — the shortcut's road
+    // threads the gap between them, under the decorative overhead arch (no collision).
     const c = CFG.castle;
-    const towers = [[c.x - 130, c.y - 10, 74], [c.x + 130, c.y + 6, 74], [c.x - 44, c.y - 120, 66], [c.x + 44, c.y - 120, 66]];
+    const towers = [
+      [c.x - 130, 1275, 58], [c.x - 130, 1565, 58],
+      [c.x + 130, 1275, 58], [c.x + 130, 1565, 58],
+    ];
     for (const [tx, ty, tr] of towers) {
       const dx = this.x - tx;
       const dy = this.y - ty;

@@ -22,7 +22,7 @@ const chrome = spawn(CHROME, [
   '--headless=new', '--disable-gpu', '--no-first-run',
   `--remote-debugging-port=${PORT}`,
   `--user-data-dir=${PROFILE}`,
-  '--window-size=1280,720', URL,
+  '--force-device-scale-factor=1', '--window-size=1280,720', URL,
 ], { stdio: 'ignore' });
 
 async function findTarget() {
@@ -64,7 +64,11 @@ async function evalJs(expression) {
 const keyDown = (k, code, vk) => send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk });
 const keyUp = (k, code, vk) => send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk });
 const mouse = (type, x, y, button = 'left', extra = {}) => send('Input.dispatchMouseEvent', { type, x, y, button, ...extra });
-const playerSnap = () => evalJs('(() => { const r = window.__btgp.state.race; const k = r.karts[r.playerIndex]; return { sp: Math.hypot(k.vx, k.vy), h: k.heading, drift: k.driftState, boost: k.boostT, lap: k.lap, x: k.x, y: k.y, lat: k.lat }; })()');
+async function toView(x, y) {
+    const r = await evalJs('(() => { const r = document.getElementById(game).getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width, h: r.height }; })()');
+    return { x: Math.round(r.l + x * r.w / 1280), y: Math.round(r.t + y * r.h / 720) };
+  }
+  const playerSnap = () => evalJs('(() => { const r = window.__btgp.state.race; const k = r.karts[r.playerIndex]; return { sp: Math.hypot(k.vx, k.vy), h: k.heading, drift: k.driftState, boost: k.boostT, lap: k.lap, x: k.x, y: k.y, lat: k.lat }; })()');
 
 try {
   // Let the page boot (bake, attract race).
@@ -140,6 +144,26 @@ try {
   await sleep(400);
   st = await evalJs('window.__btgp.state.screen');
   check('Escape returns to title', st === 'title', `screen=${st}`);
+
+  // Pause overlay's quit button: a mouse player's way out of a race.
+  await keyDown('Enter', 'Enter', 13);
+  await keyUp('Enter', 'Enter', 13);
+  await sleep(4000);
+  await keyDown('p', 'KeyP', 80);
+  await keyUp('p', 'KeyP', 80);
+  await sleep(350);
+  const paused = await evalJs('window.__btgp.state.paused');
+  check('P pauses the race', paused === true, `paused=${paused}`);
+  // Button rect is fixed by the layout: 320x64 centred at (640, 436).
+  const qv = await toView(640, 436);
+  await mouse('mouseMoved', qv.x, qv.y);
+  await sleep(150);
+  await mouse('mousePressed', qv.x, qv.y, 'left', { clickCount: 1 });
+  await mouse('mouseReleased', qv.x, qv.y, 'left', { clickCount: 1 });
+  await sleep(350);
+  st = await evalJs('window.__btgp.state.screen');
+  check('quit button returns to title', st === 'title', `screen=${st}`);
+
   let attractLap = 0;
   for (let i = 0; i < 24; i += 1) {
     await sleep(2000);
