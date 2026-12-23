@@ -78,41 +78,60 @@ export class Hud {
   draw(ctx, race, view, t, opts = {}) {
     const { w, h } = view;
     if (race) {
+      // The results overlay goes down first, so the race HUD stays readable on top of
+      // it: every screenshot keeps its lap, position, speed and minimap.
+      if (race.resultsReady && !opts.hideResults) this.drawResults(ctx, race, w, h, t);
       this.drawPosition(ctx, race, w);
       this.drawItemSlot(ctx, race, w, h, t);
       this.drawSpeed(ctx, race, w, h, t);
       this.drawMinimap(ctx, race, w);
       this.drawBanners(ctx, race, w, h, t);
       if (race.state === 'countdown') this.drawCountdown(ctx, race, w, h);
-      if (race.resultsReady && !opts.hideResults) this.drawResults(ctx, race, w, h, t);
     }
   }
 
   drawPosition(ctx, race, w) {
     const k = race.karts[race.playerIndex];
     const lap = clamp(k.lap + 1, 1, CFG.laps);
+    const lapT = race.state === 'racing' ? race.time - k.lapStart : 0;
+    // Two separate blocks, so the lap lines, the times and the position badge can
+    // never sit on one another: a lap/times panel on the left, a position badge right.
     const x = 22;
     const y = 20;
-    this.panel(ctx, x, y, 240, 108);
+    // Lap + times: one line each, values right-aligned to a shared edge.
+    this.panel(ctx, x, y, 200, 116, 14);
     ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
     ctx.fillStyle = CFG.palette.hudText;
     ctx.font = '800 30px system-ui, sans-serif';
-    ctx.fillText(`LAP ${lap}/${CFG.laps}`, x + 20, y + 42);
-    // Live lap time and best.
-    const lapT = race.state === 'racing' ? race.time - k.lapStart : 0;
-    ctx.font = '600 17px system-ui, sans-serif';
-    ctx.fillStyle = 'rgba(255,255,255,0.86)';
-    ctx.fillText(`Lap ${formatTime(lapT)}`, x + 20, y + 68);
-    ctx.fillText(`Best ${formatTime(k.bestLap)}`, x + 20, y + 92);
-    // Big position.
-    const place = k.place ?? 8;
-    ctx.font = '900 56px system-ui, sans-serif';
-    ctx.fillStyle = place === 1 ? '#ffd94d' : '#ffffff';
+    ctx.fillText(`LAP ${lap}/${CFG.laps}`, x + 18, y + 40);
+    ctx.font = '700 13px system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.62)';
+    ctx.fillText('LAP TIME', x + 18, y + 72);
+    ctx.fillText('BEST LAP', x + 18, y + 100);
     ctx.textAlign = 'right';
-    ctx.fillText(ordinal(place), x + 220, y + 78);
-    ctx.font = '700 16px system-ui, sans-serif';
-    ctx.fillStyle = 'rgba(255,255,255,0.7)';
-    ctx.fillText(`/ ${race.karts.length}`, x + 220, y + 100);
+    ctx.font = '700 20px system-ui, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(formatTime(lapT), x + 182, y + 73);
+    ctx.fillStyle = '#ffd94d';
+    ctx.fillText(formatTime(k.bestLap), x + 182, y + 101);
+    // Position badge: its own panel, the ordinal centred, nothing beside it.
+    const bx = x + 210;
+    const bw = 104;
+    this.panel(ctx, bx, y, bw, 116, 14);
+    ctx.strokeStyle = 'rgba(255,217,77,0.55)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(bx, y, bw, 116, 14);
+    ctx.stroke();
+    const place = k.place ?? 8;
+    ctx.textAlign = 'center';
+    ctx.font = '900 46px system-ui, sans-serif';
+    ctx.fillStyle = place === 1 ? '#ffd94d' : '#ffffff';
+    ctx.fillText(ordinal(place).toUpperCase(), bx + bw / 2, y + 66);
+    ctx.font = '700 14px system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.62)';
+    ctx.fillText(`OF ${race.karts.length}`, bx + bw / 2, y + 96);
     ctx.textAlign = 'left';
   }
 
@@ -384,55 +403,56 @@ export class Hud {
     ctx.globalAlpha = a;
     ctx.fillStyle = 'rgba(8,32,58,0.62)';
     ctx.fillRect(0, 0, w, h);
-    const pw = 720;
-    const phh = 560;
-    const px = w / 2 - pw / 2;
+    // Sized and placed to clear the HUD: left of the minimap, right of the lap panel.
+    const pw = 640;
+    const phh = 548;
+    const px = w / 2 - pw / 2 + 30;
     const py = h / 2 - phh / 2;
     this.panel(ctx, px, py, pw, phh, 24);
     ctx.textAlign = 'center';
     const player = race.karts[race.playerIndex];
     const place = player.place ?? race.standings().indexOf(player) + 1;
-    ctx.font = '900 54px system-ui, sans-serif';
+    ctx.font = '900 48px system-ui, sans-serif';
     ctx.fillStyle = place === 1 ? '#ffd94d' : '#ffffff';
-    ctx.fillText(place === 1 ? 'WINNER!' : `${ordinal(place)} PLACE`, w / 2, py + 66);
-    ctx.font = '700 20px system-ui, sans-serif';
+    ctx.fillText(place === 1 ? 'WINNER!' : `${ordinal(place)} PLACE`, w / 2 + 30, py + 60);
+    ctx.font = '700 18px system-ui, sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.fillText(`${CFG.title} — ${CFG.laps} laps`, w / 2, py + 96);
+    ctx.fillText(`${CFG.title} — ${CFG.laps} laps`, w / 2 + 30, py + 88);
 
     // Standings table.
     const rows = race.standings();
-    const rowX = px + 56;
-    let rowY = py + 140;
+    const rowX = px + 48;
+    let rowY = py + 128;
     rows.forEach((k, i) => {
       if (i === 3) rowY += 10;
       ctx.textAlign = 'left';
-      ctx.font = '800 24px system-ui, sans-serif';
+      ctx.font = '800 22px system-ui, sans-serif';
       ctx.fillStyle = 'rgba(255,255,255,0.85)';
       ctx.fillText(ordinal(i + 1), rowX, rowY + i * 40);
       ctx.fillStyle = k.color;
       ctx.beginPath();
-      ctx.roundRect(rowX + 58, rowY - 18 + i * 40, 30, 24, 6);
+      ctx.roundRect(rowX + 50, rowY - 17 + i * 40, 28, 22, 6);
       ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,0.6)';
       ctx.lineWidth = 2;
       ctx.stroke();
-      ctx.font = k.roster.player ? '800 24px system-ui, sans-serif' : '600 24px system-ui, sans-serif';
+      ctx.font = k.roster.player ? '800 22px system-ui, sans-serif' : '600 22px system-ui, sans-serif';
       ctx.fillStyle = k.roster.player ? '#ffd94d' : '#ffffff';
-      ctx.fillText(k.roster.player ? `${k.name} (YOU)` : k.name, rowX + 104, rowY + i * 40);
+      ctx.fillText(k.roster.player ? `${k.name} (YOU)` : k.name, rowX + 92, rowY + i * 40);
       ctx.textAlign = 'right';
-      ctx.font = '600 22px system-ui, sans-serif';
+      ctx.font = '600 20px system-ui, sans-serif';
       ctx.fillStyle = 'rgba(255,255,255,0.85)';
       const time = k.finished ? formatTime(k.finishTime) : `+${Math.round((race.karts[race.playerIndex].progress - k.progress) * 1000)}m`;
-      ctx.fillText(time, px + pw - 190, rowY + i * 40);
+      ctx.fillText(time, px + pw - 170, rowY + i * 40);
       ctx.fillStyle = 'rgba(255,255,255,0.5)';
-      ctx.font = '600 17px system-ui, sans-serif';
-      ctx.fillText(k.bestLap != null ? `best ${formatTime(k.bestLap)}` : '', px + pw - 56, rowY + i * 40);
+      ctx.font = '600 16px system-ui, sans-serif';
+      ctx.fillText(k.bestLap != null ? `best ${formatTime(k.bestLap)}` : '', px + pw - 46, rowY + i * 40);
     });
 
     ctx.textAlign = 'center';
-    ctx.font = '800 24px system-ui, sans-serif';
+    ctx.font = '800 22px system-ui, sans-serif';
     ctx.fillStyle = '#7dff9b';
-    ctx.fillText(`R — race again     ESC — title`, w / 2, py + phh - 28);
+    ctx.fillText(`R — race again     ESC — title`, w / 2 + 30, py + phh - 26);
     ctx.textAlign = 'left';
     ctx.restore();
   }

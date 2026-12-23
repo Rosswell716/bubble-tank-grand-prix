@@ -6,8 +6,8 @@ $ErrorActionPreference = 'Stop'
 $root = "C:\Users\dell\makefun\bubble-tank-grand-prix"
 $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
 $map = @{
-  "grid"    = "1-grid-start.jpg"
-  "play"    = "2-play-items-drift.jpg"
+  "grid"    = "1-start.jpg"
+  "play"    = "2-drift.jpg"
   "lastlap" = "3-final-lap.jpg"
   "results" = "4-results.jpg"
 }

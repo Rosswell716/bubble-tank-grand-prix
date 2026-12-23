@@ -35,6 +35,35 @@ export class Renderer {
     g.fillStyle = grad;
     g.fill();
 
+    // Water-surface light: a bright band under the top edge and slanted shafts of
+    // sunlight raking down into the tank, as if the surface sat just above the glass.
+    g.save();
+    this.roundRect(t.x, t.y, t.w, t.h, 90);
+    g.clip();
+    const surf = g.createLinearGradient(0, t.y, 0, t.y + 340);
+    surf.addColorStop(0, 'rgba(255,255,255,0.34)');
+    surf.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = surf;
+    g.fillRect(t.x, t.y, t.w, 340);
+    const shafts = [
+      { x: t.x + 560, w: 130, a: 0.085 }, { x: t.x + 1480, w: 210, a: 0.06 },
+      { x: t.x + 2380, w: 150, a: 0.075 }, { x: t.x + 2980, w: 180, a: 0.055 },
+    ];
+    for (const s of shafts) {
+      const sg = g.createLinearGradient(0, t.y, 0, t.y + t.h * 0.9);
+      sg.addColorStop(0, `rgba(255,255,255,${s.a})`);
+      sg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = sg;
+      g.beginPath();
+      g.moveTo(s.x, t.y);
+      g.lineTo(s.x + s.w, t.y);
+      g.lineTo(s.x + s.w + 460, t.y + t.h * 0.95);
+      g.lineTo(s.x + 300, t.y + t.h * 0.95);
+      g.closePath();
+      g.fill();
+    }
+    g.restore();
+
     // Faint sand patches on the tank floor for texture.
     for (const p of this.track.decor.sandPatches) {
       g.save();
@@ -64,26 +93,17 @@ export class Renderer {
     // Curbs: red/white striping along the outside of sharp corners.
     this.bakeCurbs(g);
 
-    // Boost strips: bright jets with arrows.
+    // Boost strips are drawn live each frame (glowing, with flowing chevrons); here only
+    // a faint sunken bed is baked so the strip reads on the static layer too.
     for (const z of CFG.boostStrips) {
       const a = Math.atan2(z.y2 - z.y1, z.x2 - z.x1);
       g.save();
       g.translate((z.x1 + z.x2) / 2, (z.y1 + z.y2) / 2);
       g.rotate(a);
       const len = Math.hypot(z.x2 - z.x1, z.y2 - z.y1) + z.r * 2;
-      g.fillStyle = 'rgba(64,199,255,0.35)';
-      this.roundRect(-len / 2, -z.r * 0.72, len, z.r * 1.44, z.r * 0.7);
+      g.fillStyle = 'rgba(46,89,125,0.30)';
+      this.roundRect(-len / 2, -z.r * 0.8, len, z.r * 1.6, z.r * 0.8);
       g.fill();
-      g.fillStyle = 'rgba(255,255,255,0.85)';
-      for (let i = 0; i < Math.floor(len / 46); i += 1) {
-        const x = -len / 2 + 18 + i * 46;
-        g.beginPath();
-        g.moveTo(x, -12);
-        g.lineTo(x + 20, 0);
-        g.lineTo(x, 12);
-        g.closePath();
-        g.fill();
-      }
       g.restore();
     }
 
@@ -139,9 +159,12 @@ export class Renderer {
     // Start grid slots + finish line.
     this.bakeStartFinish(g);
 
-    // Corals.
+    // Corals and driftwood.
     for (const c of this.track.decor.corals) {
       this.drawCoral(g, c.x, c.y, c.type, c.scale, c.hue, c.rot);
+    }
+    for (const wd of this.track.decor.wood) {
+      this.drawDriftwood(g, wd.x, wd.y, wd.scale, wd.rot, wd.twigs);
     }
 
     // Castle (the shortcut runs through its arch).
@@ -357,6 +380,72 @@ export class Renderer {
     g.restore();
   }
 
+  /** A piece of driftwood: a worn log with stubs of branches and a little moss. */
+  drawDriftwood(g, x, y, scale, rot, twigs) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(rot);
+    g.scale(scale, scale);
+    // Soft shadow on the sand.
+    g.fillStyle = 'rgba(30,60,90,0.30)';
+    g.beginPath();
+    g.ellipse(6, 14, 120, 34, 0.06, 0, TAU);
+    g.fill();
+    const bark = '#8a5a36';
+    const barkDark = '#63402a';
+    const barkLight = '#a5754b';
+    // Main log.
+    g.fillStyle = bark;
+    g.strokeStyle = barkDark;
+    g.lineWidth = 6;
+    g.beginPath();
+    g.roundRect(-115, -26, 230, 52, 24);
+    g.fill();
+    g.stroke();
+    // Branch stubs.
+    for (let i = 0; i < twigs; i += 1) {
+      const bx = -70 + i * 62;
+      const dir = i % 2 === 0 ? -1 : 1;
+      g.save();
+      g.translate(bx, dir * -18);
+      g.rotate(dir * -0.7);
+      g.fillStyle = bark;
+      g.beginPath();
+      g.roundRect(-9, -46, 18, 56, 9);
+      g.fill();
+      g.strokeStyle = barkDark;
+      g.lineWidth = 4;
+      g.stroke();
+      g.restore();
+    }
+    // Grain lines and cut-end rings.
+    g.strokeStyle = barkDark;
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(-96, -8);
+    g.quadraticCurveTo(0, 4, 96, -6);
+    g.moveTo(-90, 10);
+    g.quadraticCurveTo(10, 18, 92, 10);
+    g.stroke();
+    g.fillStyle = barkLight;
+    g.beginPath();
+    g.ellipse(112, 0, 9, 22, 0, 0, TAU);
+    g.fill();
+    g.strokeStyle = barkDark;
+    g.lineWidth = 2;
+    g.beginPath();
+    g.ellipse(112, 0, 5, 12, 0, 0, TAU);
+    g.stroke();
+    // Moss specks.
+    g.fillStyle = 'rgba(102,187,106,0.8)';
+    for (let i = 0; i < 6; i += 1) {
+      g.beginPath();
+      g.arc(-80 + i * 30, -18 + (i % 3) * 12, 3.5, 0, TAU);
+      g.fill();
+    }
+    g.restore();
+  }
+
   drawCastle(g, x, y) {
     g.save();
     g.translate(x, y);
@@ -439,28 +528,58 @@ export class Renderer {
     const t = CFG.tank;
     const pal = CFG.palette;
     g.save();
-    // Outer glass band.
+    // Outer rim: the dark trim the glass sits in.
+    g.lineWidth = 16;
+    g.strokeStyle = '#0d3c5c';
+    this.roundRect(t.x - t.wall - 8, t.y - t.wall - 8, t.w + (t.wall + 8) * 2, t.h + (t.wall + 8) * 2, 100);
+    g.stroke();
+    // The glass band itself, a vertical sheen.
+    const band = g.createLinearGradient(0, t.y - t.wall, 0, t.y + t.h + t.wall);
+    band.addColorStop(0, '#eefaff');
+    band.addColorStop(0.35, '#bfe6f7');
+    band.addColorStop(0.65, '#9fd3ee');
+    band.addColorStop(1, '#d8f0fb');
     g.lineWidth = t.wall;
-    g.strokeStyle = pal.glassEdge;
+    g.strokeStyle = band;
     this.roundRect(t.x, t.y, t.w, t.h, 90);
     g.stroke();
-    g.lineWidth = t.wall * 0.34;
-    g.strokeStyle = 'rgba(255,255,255,0.75)';
-    this.roundRect(t.x + t.wall * 0.32, t.y + t.wall * 0.32, t.w - t.wall * 0.64, t.h - t.wall * 0.64, 80);
+    // Bright inner edge, then a soft shadow the glass casts into the water.
+    g.lineWidth = t.wall * 0.3;
+    g.strokeStyle = 'rgba(255,255,255,0.85)';
+    this.roundRect(t.x + t.wall * 0.34, t.y + t.wall * 0.34, t.w - t.wall * 0.68, t.h - t.wall * 0.68, 80);
     g.stroke();
-    g.lineWidth = 3;
-    g.strokeStyle = pal.glassEdgeDark;
-    this.roundRect(t.x - t.wall * 0.62, t.y - t.wall * 0.62, t.w + t.wall * 1.24, t.h + t.wall * 1.24, 96);
+    g.save();
+    this.roundRect(t.x + t.wall, t.y + t.wall, t.w - t.wall * 2, t.h - t.wall * 2, 76);
+    g.clip();
+    g.lineWidth = 46;
+    g.strokeStyle = 'rgba(14,64,100,0.30)';
+    this.roundRect(t.x + t.wall + 10, t.y + t.wall + 10, t.w - (t.wall + 10) * 2, t.h - (t.wall + 10)*2, 70);
     g.stroke();
-    // Corner speculars.
-    g.strokeStyle = 'rgba(255,255,255,0.9)';
-    g.lineWidth = 10;
+    g.restore();
+    // Corner speculars: light catching the glass joints.
+    g.strokeStyle = 'rgba(255,255,255,0.95)';
+    g.lineWidth = 11;
     g.lineCap = 'round';
-    const corners = [[t.x + 90, t.y + 46, t.x + 190, t.y + 40], [t.x + t.w - 90, t.y + t.h - 46, t.x + t.w - 190, t.y + t.h - 40]];
+    const corners = [
+      [t.x + 96, t.y + 48, t.x + 200, t.y + 40],
+      [t.x + t.w - 96, t.y + t.h - 48, t.x + t.w - 200, t.y + t.h - 40],
+      [t.x + 60, t.y + t.h - 170, t.x + 52, t.y + t.h - 300],
+      [t.x + t.w - 60, t.y + 170, t.x + t.w - 52, t.y + 300],
+    ];
     for (const [x1, y1, x2, y2] of corners) {
       g.beginPath();
       g.moveTo(x1, y1);
       g.lineTo(x2, y2);
+      g.stroke();
+    }
+    // Tiny air bubbles caught on the underside of the glass.
+    g.strokeStyle = 'rgba(255,255,255,0.5)';
+    g.lineWidth = 2.5;
+    for (let i = 0; i < 22; i += 1) {
+      const bx = t.x + 60 + ((i * 197) % (t.w - 120));
+      const by = t.y + t.wall * 0.55 + ((i * 71) % 12);
+      g.beginPath();
+      g.arc(bx, by, 2.5 + (i % 3), 0, TAU);
       g.stroke();
     }
     g.restore();
@@ -483,7 +602,9 @@ export class Renderer {
     this.causticT += dt;
   }
 
-  /** Camera chases its target with velocity look-ahead and clamps to the world. */
+  /** Camera chases its target with velocity look-ahead and clamps to the world.
+   *  During the countdown and the first beat after GO it pulls back, so the whole
+   *  starting grid of eight karts fits in frame. */
   camera(race, viewW, viewH, dt, snap) {
     const k = race.karts[race.playerIndex];
     const sp = Math.hypot(k.vx, k.vy);
@@ -493,7 +614,8 @@ export class Renderer {
     const rate = snap ? 1 : clamp(5 * dt, 0, 1);
     this.cam.x = lerp(this.cam.x, aimX, rate);
     this.cam.y = lerp(this.cam.y, aimY, rate);
-    const wantZoom = k.boostVis > 0.3 ? 0.9 : 1;
+    const gridZoom = race.state === 'countdown' || (race.state === 'racing' && race.time < 1.4) ? 0.62 : 1;
+    const wantZoom = gridZoom < 1 ? gridZoom : (k.boostVis > 0.3 ? 0.9 : 1);
     this.cam.zoom = lerp(this.cam.zoom, wantZoom, snap ? 1 : clamp(2.2 * dt, 0, 1));
     const zoom = this.cam.zoom;
     let x = clamp(this.cam.x, viewW / (2 * zoom) - 40, CFG.world.w - viewW / (2 * zoom) + 40);
@@ -517,6 +639,9 @@ export class Renderer {
     // Static world.
     ctx.drawImage(this.canvas, 0, 0);
 
+    // Boost strips: glowing jets with chevrons flowing forward.
+    this.drawBoostStrips(ctx, t);
+
     // Caustic light dapples: three drifting soft blobs.
     this.drawCaustics(ctx, t);
 
@@ -529,8 +654,9 @@ export class Renderer {
     // Items on the track.
     this.drawItems(ctx, race, t);
 
-    // Karts, back-to-front on y for a hint of depth.
+    // Wakes first, so every kart rides on top of its own trail.
     const sorted = [...race.karts].sort((a, b) => a.y - b.y);
+    for (const kart of race.karts) this.drawWake(ctx, kart);
     for (const kart of sorted) this.drawKart(ctx, kart, t);
 
     // Particles on top of karts.
@@ -538,6 +664,61 @@ export class Renderer {
 
     ctx.restore();
     return cam;
+  }
+
+  /** Bubble boost strips, drawn live: an electric-blue glow with flowing chevrons. */
+  drawBoostStrips(ctx, t) {
+    for (const z of CFG.boostStrips) {
+      const a = Math.atan2(z.y2 - z.y1, z.x2 - z.x1);
+      const len = Math.hypot(z.x2 - z.x1, z.y2 - z.y1) + z.r * 2;
+      ctx.save();
+      ctx.translate((z.x1 + z.x2) / 2, (z.y1 + z.y2) / 2);
+      ctx.rotate(a);
+      // Glow bed.
+      ctx.fillStyle = 'rgba(90,214,255,0.42)';
+      ctx.strokeStyle = 'rgba(230,250,255,0.95)';
+      ctx.lineWidth = 4;
+      ctx.shadowColor = 'rgba(120,225,255,0.95)';
+      ctx.shadowBlur = 26;
+      this.roundRectOn(ctx, -len / 2, -z.r * 0.72, len, z.r * 1.44, z.r * 0.7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      // Chevrons flowing forward along the strip.
+      const spacing = 52;
+      const flow = (t * 190) % spacing;
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      for (let x = -len / 2 - spacing + flow; x < len / 2; x += spacing) {
+        ctx.beginPath();
+        ctx.moveTo(x, -z.r * 0.5);
+        ctx.lineTo(x + 22, 0);
+        ctx.lineTo(x, z.r * 0.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Rising sparkle bubbles inside the strip.
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 6; i += 1) {
+        const bx = -len / 2 + ((i * 97 + t * 60) % len);
+        const by = Math.sin(t * 3 + i) * z.r * 0.4;
+        ctx.beginPath();
+        ctx.arc(bx, by, 3 + (i % 3), 0, TAU);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  /** roundRect helper that works on any 2D context (the baked one is this.ctx). */
+  roundRectOn(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
   }
 
   drawCaustics(ctx, t) {
@@ -587,30 +768,42 @@ export class Renderer {
 
   drawAmbientBubbles(ctx, t) {
     ctx.save();
-    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 26; i += 1) {
+    for (let i = 0; i < 46; i += 1) {
       const seedX = (i * 1731) % CFG.world.w;
-      const speed = 26 + (i * 37 % 30);
+      const speed = 26 + (i * 37 % 30) + (i % 5) * 6;
       const y = CFG.world.h - ((t * speed + i * 471) % (CFG.world.h + 200));
       const x = seedX + Math.sin(t * 0.7 + i) * 16;
-      const r = 2 + (i % 4);
+      const r = 2 + (i % 5);
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, TAU);
       ctx.stroke();
+      // A highlight so each bubble reads as glassy.
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.beginPath();
+      ctx.arc(x - r * 0.35, y - r * 0.35, Math.max(1, r * 0.28), 0, TAU);
+      ctx.fill();
     }
     ctx.restore();
   }
 
   drawItems(ctx, race, t) {
     const items = race.items;
-    // Pearls.
+    // Pearls: a soft halo so they read as pickups at a glance.
     for (const spot of items.spots) {
       for (const p of spot.pearls) {
         if (p.taken) continue;
         const bob = Math.sin(t * 2.4 + p.bob) * 4;
         ctx.save();
         ctx.translate(p.x, p.y + bob);
+        const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, 30);
+        halo.addColorStop(0, 'rgba(255,244,252,0.55)');
+        halo.addColorStop(1, 'rgba(255,244,252,0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, 30, 0, TAU);
+        ctx.fill();
         ctx.fillStyle = 'rgba(30,60,90,0.25)';
         ctx.beginPath();
         ctx.ellipse(2, 12, 14, 6, 0, 0, TAU);
@@ -620,9 +813,12 @@ export class Renderer {
         g.addColorStop(0.5, '#f3e6f0');
         g.addColorStop(1, '#cfa8c8');
         ctx.fillStyle = g;
+        ctx.shadowColor = 'rgba(255,228,246,0.9)';
+        ctx.shadowBlur = 12;
         ctx.beginPath();
         ctx.arc(0, 0, 13, 0, TAU);
         ctx.fill();
+        ctx.shadowBlur = 0;
         ctx.strokeStyle = 'rgba(120,70,110,0.55)';
         ctx.lineWidth = 2;
         ctx.stroke();
@@ -633,18 +829,26 @@ export class Renderer {
         ctx.restore();
       }
     }
-    // Puffer mines.
+    // Puffer mines: a warning glow, pulsing.
     for (const m of items.mines) {
       const pulse = 1 + Math.sin(t * 6 + m.x) * 0.08;
       ctx.save();
       ctx.translate(m.x, m.y);
+      const halo = ctx.createRadialGradient(0, 0, 6, 0, 0, 40);
+      halo.addColorStop(0, 'rgba(255,196,90,0.4)');
+      halo.addColorStop(1, 'rgba(255,196,90,0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, 40, 0, TAU);
+      ctx.fill();
       ctx.fillStyle = 'rgba(30,60,90,0.3)';
       ctx.beginPath();
       ctx.ellipse(2, 12, 18, 7, 0, 0, TAU);
       ctx.fill();
       ctx.scale(pulse, pulse);
-      // Spines.
       ctx.strokeStyle = '#f7c948';
+      ctx.shadowColor = 'rgba(255,205,100,0.9)';
+      ctx.shadowBlur = 10;
       ctx.lineWidth = 4;
       ctx.lineCap = 'round';
       for (let i = 0; i < 10; i += 1) {
@@ -654,6 +858,7 @@ export class Renderer {
         ctx.lineTo(Math.cos(a) * 24, Math.sin(a) * 24);
         ctx.stroke();
       }
+      ctx.shadowBlur = 0;
       ctx.fillStyle = '#e8a13c';
       ctx.beginPath();
       ctx.arc(0, 0, 15, 0, TAU);
@@ -668,13 +873,22 @@ export class Renderer {
       ctx.fill();
       ctx.restore();
     }
-    // Thrown stars.
+    // Thrown stars: streaking gold with a bright rim.
     for (const st of items.stars) {
       ctx.save();
       ctx.translate(st.x, st.y);
+      const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, 34);
+      halo.addColorStop(0, 'rgba(255,223,94,0.5)');
+      halo.addColorStop(1, 'rgba(255,223,94,0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, 34, 0, TAU);
+      ctx.fill();
       ctx.rotate(t * 9);
       ctx.fillStyle = '#ffdf5e';
-      ctx.strokeStyle = '#c9971c';
+      ctx.strokeStyle = '#fff3c4';
+      ctx.shadowColor = 'rgba(255,220,90,0.95)';
+      ctx.shadowBlur = 14;
       ctx.lineWidth = 3;
       ctx.beginPath();
       for (let i = 0; i < 5; i += 1) {
@@ -690,19 +904,50 @@ export class Renderer {
     }
   }
 
+  /** The foam wake trailing a kart: a tapering ribbon of stirred water. */
+  drawWake(ctx, kart) {
+    const wake = kart.wake;
+    if (!wake || wake.length < 3) return;
+    const speed = Math.hypot(kart.vx, kart.vy);
+    if (speed < 60) return;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const strength = clamp(speed / 420, 0.25, 1);
+    for (let i = 1; i < wake.length; i += 1) {
+      const a = wake[i - 1];
+      const b = wake[i];
+      const age = i / wake.length; // 1 = newest
+      ctx.strokeStyle = `rgba(232,248,255,${(0.34 * strength * age).toFixed(3)})`;
+      ctx.lineWidth = 4 + 22 * age * strength;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   drawKart(ctx, kart, t) {
     const R = 1; // scale 1: karts are drawn in world units
     const blink = kart.invulnT > 0 && Math.floor(t * 12) % 2 === 0;
     ctx.save();
     ctx.translate(kart.x, kart.y);
-    // Shadow.
-    ctx.fillStyle = 'rgba(20,50,80,0.35)';
+    // Soft drop shadow that sinks with the hop and reads on any surface.
+    const hop = kart.airT > 0 ? Math.sin((1 - kart.airT / 0.28) * Math.PI) * 10 : 0;
+    ctx.save();
+    ctx.translate(5 + hop * 0.4, 12 + hop * 0.5);
+    ctx.scale(1 + hop * 0.012, 1 + hop * 0.012);
+    const sh = ctx.createRadialGradient(0, 0, 6, 0, 0, 44);
+    sh.addColorStop(0, 'rgba(10,40,70,0.44)');
+    sh.addColorStop(1, 'rgba(10,40,70,0)');
+    ctx.fillStyle = sh;
     ctx.beginPath();
-    ctx.ellipse(4, 10, 34, 22, 0, 0, TAU);
+    ctx.ellipse(0, 0, 44, 28, 0, 0, TAU);
     ctx.fill();
+    ctx.restore();
     ctx.rotate(kart.heading + kart.wobble);
     if (kart.spinning) ctx.rotate(0); // heading already carries the spin
-    const hop = kart.airT > 0 ? Math.sin((1 - kart.airT / 0.28) * Math.PI) * 10 : 0;
     ctx.translate(0, -hop);
     if (blink) ctx.globalAlpha = 0.45;
 
@@ -862,8 +1107,8 @@ export class Renderer {
       ctx.save();
       ctx.globalAlpha = a;
       if (p.kind === 'drift') {
-        ctx.strokeStyle = 'rgba(255,255,255,0.8)';
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, TAU);
         ctx.stroke();
@@ -877,6 +1122,18 @@ export class Renderer {
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, TAU);
         ctx.fill();
+      } else if (p.kind === 'spray') {
+        // Water thrown up by the wheels: bright droplets with a fleck of foam.
+        ctx.fillStyle = `rgba(226,246,255,${(0.85 * a).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * (0.6 + 0.4 * a), 0, TAU);
+        ctx.fill();
+        if (p.size > 4) {
+          ctx.fillStyle = 'rgba(255,255,255,0.9)';
+          ctx.beginPath();
+          ctx.arc(p.x - p.size * 0.2, p.y - p.size * 0.2, p.size * 0.3 * a, 0, TAU);
+          ctx.fill();
+        }
       } else {
         ctx.fillStyle = p.kind === 'minepop' ? 'rgba(255,196,90,0.95)' : 'rgba(255,236,120,0.95)';
         ctx.beginPath();

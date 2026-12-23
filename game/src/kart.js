@@ -60,6 +60,9 @@ export class Kart {
     this.slickVis = 0;
     this.wobble = 0;
     this.airT = 0;
+    // Foam wake trail (visual only): recent positions, newest last.
+    this.wake = [];
+    this.wakeTick = 0;
   }
 
   /** Place a kart on the grid at arc position s with lateral offset and facing angle. */
@@ -263,6 +266,16 @@ export class Kart {
     this.x += this.vx * dt;
     this.y += this.vy * dt;
     this.speed = fSpeed;
+
+    // Wake trail: drop a point every few steps when moving.
+    this.wakeTick += dt;
+    if (this.wakeTick > 0.033 && spd > 50) {
+      this.wakeTick = 0;
+      this.wake.push({ x: this.x, y: this.y });
+      if (this.wake.length > 16) this.wake.shift();
+    } else if (spd <= 50 && this.wake.length > 0 && this.wakeTick > 0.2) {
+      this.wake.shift();
+    }
 
     // ---- glass walls & castle towers ----
     this.collideWalls(race);

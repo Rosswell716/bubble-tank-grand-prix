@@ -168,10 +168,11 @@ export function createTrack() {
     const weeds = [];
     const pebbles = [];
     const sandPatches = [];
+    const wood = [];
     let guard = 0;
     const place = (list, count, minClear, make) => {
       let placed = 0;
-      while (placed < count && guard < 200000) {
+      while (placed < count && guard < 300000) {
         guard += 1;
         const x = CFG.tank.x + 90 + rng() * (CFG.tank.w - 180);
         const y = CFG.tank.y + 90 + rng() * (CFG.tank.h - 180);
@@ -181,23 +182,32 @@ export function createTrack() {
         }
       }
     };
-    place(corals, 26, 95, (x, y, r) => ({
+    place(corals, 36, 95, (x, y, r) => ({
       x, y, type: Math.floor(r() * 4), scale: 0.75 + r() * 0.8,
       hue: Math.floor(r() * 5), rot: (r() - 0.5) * 0.7,
     }));
-    place(weeds, 34, 70, (x, y, r) => ({
+    place(weeds, 46, 70, (x, y, r) => ({
       x, y, blades: 3 + Math.floor(r() * 3), h: 90 + r() * 170,
       phase: r() * TAU, sway: 0.35 + r() * 0.5, green: r(),
     }));
-    place(pebbles, 90, 40, (x, y, r) => ({ x, y, r: 3 + r() * 7, shade: r() }));
-    place(sandPatches, 16, 55, (x, y, r) => ({ x, y, r: 60 + r() * 110, rot: r() * TAU }));
+    place(pebbles, 130, 40, (x, y, r) => ({ x, y, r: 3 + r() * 7, shade: r() }));
+    place(sandPatches, 22, 55, (x, y, r) => ({ x, y, r: 60 + r() * 110, rot: r() * TAU }));
+    // Driftwood: two landmark pieces plus scattered twigs, all clear of both roads.
+    place(wood, 2, 150, (x, y, r) => ({ x, y, scale: 1.15 + r() * 0.35, rot: (r() - 0.5) * 1.2, twigs: 3 }));
+    place(wood, 9, 80, (x, y, r) => ({ x, y, scale: 0.55 + r() * 0.4, rot: (r() - 0.5) * 2.4, twigs: 2 }));
     // A seaweed grove right beside the left slalom, for landmark value.
     for (let i = 0; i < 8; i += 1) {
       const x = 560 + (i % 2) * 90 + Math.sin(i * 2.1) * 30;
       const y = 1180 + i * 105;
       if (clearOfRoads(x, y, 60)) weeds.push({ x, y, blades: 4, h: 200 + (i % 3) * 40, phase: i * 0.9, sway: 0.5, green: (i % 3) / 3 });
     }
-    return { corals, weeds, pebbles, sandPatches };
+    // A tall seaweed cluster flanking the castle for framing.
+    for (let i = 0; i < 5; i += 1) {
+      const x = 1520 + i * 26;
+      const y = 1130 + (i % 2) * 40;
+      if (clearOfRoads(x, y, 60)) weeds.push({ x, y, blades: 3, h: 150 + i * 22, phase: 1.7 + i * 0.6, sway: 0.45, green: 0.85 - i * 0.1 });
+    }
+    return { corals, weeds, pebbles, sandPatches, wood };
   }
 
   function clearOfRoads(x, y, margin) {

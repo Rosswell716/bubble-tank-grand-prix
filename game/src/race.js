@@ -6,7 +6,7 @@ import { CFG } from './config.js';
 import { Kart } from './kart.js';
 import { ItemSystem } from './items.js';
 import { AIDriver } from './ai.js';
-import { mulberry32 } from './util.js';
+import { mulberry32, clamp } from './util.js';
 
 const COUNTDOWN_SEC = 3.4;
 
@@ -16,6 +16,9 @@ export class Race {
     this.opts = opts;
     this.seedNum = opts.seed ?? 20261223;
     this.rng = mulberry32(this.seedNum);
+    // A separate stream for look-only effects (spray, ambient), so gameplay randomness
+    // (roulette, spins) follows exactly the sequence it would have without them.
+    this.vrng = mulberry32((this.seedNum ^ 0x9e3779b9) >>> 0);
     this.time = 0;
     this.countdown = COUNTDOWN_SEC;
     this.state = 'countdown'; // countdown | racing | done
@@ -202,30 +205,45 @@ export class Race {
     this.standings();
     this.updateAmbient(dt);
 
-    // Trail particles for drifting / boosting / offroad karts.
+    // Trail particles for drifting / boosting / offroad karts, plus water spray thrown
+    // up by the wheels of anything moving fast (all from the visual stream).
     for (const kart of this.karts) {
-      if (kart.drifting && this.rng() < 0.85) {
+      const spd = Math.hypot(kart.vx, kart.vy);
+      if (kart.drifting && this.vrng() < 0.85) {
         const back = 26;
         const bx = kart.x - Math.cos(kart.heading) * back;
         const by = kart.y - Math.sin(kart.heading) * back;
         this.particles.push({
-          x: bx, y: by, vx: (this.rng() - 0.5) * 40, vy: (this.rng() - 0.5) * 40 - 20,
-          age: 0, life: 0.5 + this.rng() * 0.3, size: 3 + this.rng() * 4, kind: 'drift',
+          x: bx, y: by, vx: (this.vrng() - 0.5) * 40, vy: (this.vrng() - 0.5) * 40 - 20,
+          age: 0, life: 0.5 + this.vrng() * 0.3, size: 3 + this.vrng() * 4, kind: 'drift',
         });
       }
-      if (kart.boostVis > 0.4 && this.rng() < 0.9) {
+      if (kart.boostVis > 0.4 && this.vrng() < 0.9) {
         const back = 30;
         this.particles.push({
-          x: kart.x - Math.cos(kart.heading) * back + (this.rng() - 0.5) * 14,
-          y: kart.y - Math.sin(kart.heading) * back + (this.rng() - 0.5) * 14,
+          x: kart.x - Math.cos(kart.heading) * back + (this.vrng() - 0.5) * 14,
+          y: kart.y - Math.sin(kart.heading) * back + (this.vrng() - 0.5) * 14,
           vx: -Math.cos(kart.heading) * 120, vy: -Math.sin(kart.heading) * 120,
-          age: 0, life: 0.35, size: 5 + this.rng() * 5, kind: 'boost',
+          age: 0, life: 0.35, size: 5 + this.vrng() * 5, kind: 'boost',
         });
       }
-      if (kart.offroadVis > 0 && Math.hypot(kart.vx, kart.vy) > 120 && this.rng() < 0.5) {
+      if (kart.offroadVis > 0 && spd > 120 && this.vrng() < 0.5) {
         this.particles.push({
-          x: kart.x, y: kart.y, vx: (this.rng() - 0.5) * 60, vy: (this.rng() - 0.5) * 60,
-          age: 0, life: 0.4, size: 3 + this.rng() * 4, kind: 'sand',
+          x: kart.x, y: kart.y, vx: (this.vrng() - 0.5) * 60, vy: (this.vrng() - 0.5) * 60,
+          age: 0, life: 0.4, size: 3 + this.vrng() * 4, kind: 'sand',
+        });
+      }
+      if (spd > 240 && this.vrng() < clamp(spd / 900, 0.2, 0.8)) {
+        // Spray from the rear wheels, flung sideways and slightly back.
+        const fwd = { x: Math.cos(kart.heading), y: Math.sin(kart.heading) };
+        const side = this.vrng() < 0.5 ? 1 : -1;
+        const bx = kart.x - fwd.x * 20 - fwd.y * 18 * side;
+        const by = kart.y - fwd.y * 20 + fwd.x * 18 * side;
+        const kick = 60 + spd * 0.25;
+        this.particles.push({
+          x: bx, y: by,
+          vx: -fwd.x * kick * 0.5 + fwd.y * kick * side, vy: -fwd.y * kick * 0.5 - fwd.x * kick * side,
+          age: 0, life: 0.3 + this.vrng() * 0.25, size: 2.5 + this.vrng() * 3.5, kind: 'spray',
         });
       }
     }

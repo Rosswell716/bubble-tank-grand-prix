@@ -21,8 +21,6 @@ export class AIDriver {
     const kart = this.kart;
     const track = this.track;
     const c = this.controls;
-    // Screenshot hook: hold a drift the shot set up, so the frame shows sparks and slide.
-    if (kart.shotHoldDrift && kart.driftState === 'drift') c.drift = true;
     if (kart.finished) {
       // Cruise politely after finishing.
       c.throttle = 0.55;
@@ -141,6 +139,10 @@ export class AIDriver {
       c.steer = this.steerTo(q0.x, q0.y);
       c.throttle = 0.8;
     }
+
+    // Screenshot hook, last word: a drift the shot staged stays held, over every
+    // corner judgement above, so the frame reliably shows sparks and slide.
+    if (kart.shotHoldDrift && kart.driftState === 'drift') c.drift = true;
     return c;
   }
 
