@@ -1,0 +1,6 @@
+[
+  { "name": "1-grid.jpg", "query": "?shot=grid&seed=bubble" },
+  { "name": "2-play.jpg", "query": "?shot=play&seed=bubble" },
+  { "name": "3-lastlap.jpg", "query": "?shot=lastlap&seed=bubble" },
+  { "name": "4-results.jpg", "query": "?shot=results&seed=bubble" }
+]

@@ -1,0 +1,8 @@
+# Local build outputs (dossier dry-runs) and screenshot intermediates.
+out/
+out2/
+.shots/
+# Node
+node_modules/
+# Session bundles are uploaded with the entry, never committed.
+transcripts.tar.gz
