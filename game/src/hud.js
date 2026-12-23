@@ -47,7 +47,7 @@ export class Hud {
     for (let i = 1; i < sp.length; i += 1) g.lineTo(ox + sp[i].x * s, oy + sp[i].y * s);
     g.stroke();
     // Finish tick.
-    const q = this.track.sampleAt(0.155 * this.track.L);
+    const q = this.track.sampleAt(CFG.finishFrac * this.track.L);
     g.strokeStyle = '#ffffff';
     g.lineWidth = 3;
     g.beginPath();
@@ -79,13 +79,14 @@ export class Hud {
     const { w, h } = view;
     if (race) {
       // The results overlay goes down first, so the race HUD stays readable on top of
-      // it: every screenshot keeps its lap, position, speed and minimap.
+      // it: every screenshot keeps its lap, position, speed and minimap. Banners stop
+      // the moment results show — nothing may sit over the title or the standings.
       if (race.resultsReady && !opts.hideResults) this.drawResults(ctx, race, w, h, t);
       this.drawPosition(ctx, race, w);
       this.drawItemSlot(ctx, race, w, h, t);
       this.drawSpeed(ctx, race, w, h, t);
       this.drawMinimap(ctx, race, w);
-      this.drawBanners(ctx, race, w, h, t);
+      if (!race.resultsReady) this.drawBanners(ctx, race, w, h, t);
       if (race.state === 'countdown') this.drawCountdown(ctx, race, w, h);
     }
   }
@@ -139,7 +140,7 @@ export class Hud {
     const k = race.karts[race.playerIndex];
     const size = 92;
     const x = 24;
-    const y = h - size - 24;
+    const y = h - (size + 26) - 12;
     this.panel(ctx, x, y, size + 26, size + 26, 18);
     const cx = x + 13 + size / 2;
     const cy = y + 13 + size / 2;
@@ -152,7 +153,7 @@ export class Hud {
       ctx.fillStyle = 'rgba(255,255,255,0.75)';
       ctx.font = '600 13px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('...', cx, y + size + 30);
+      ctx.fillText('...', cx, y + size + 15);
       ctx.textAlign = 'left';
     } else if (k.item) {
       const pulse = 1 + Math.sin(t * 6) * 0.05;
@@ -160,7 +161,7 @@ export class Hud {
       ctx.fillStyle = '#ffffff';
       ctx.font = '700 13px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(CFG.items[k.item].label.toUpperCase(), cx, y + size + 30);
+      ctx.fillText(CFG.items[k.item].label.toUpperCase(), cx, y + size + 15);
       ctx.textAlign = 'left';
     } else {
       ctx.strokeStyle = 'rgba(255,255,255,0.3)';
@@ -259,7 +260,7 @@ export class Hud {
       ctx.translate(w / 2, h * 0.3);
       ctx.scale(pop, pop);
       ctx.font = '900 92px system-ui, sans-serif';
-      ctx.lineWidth = 14;
+      ctx.lineWidth = 8;
       ctx.strokeStyle = 'rgba(10,30,55,0.9)';
       ctx.strokeText(b.text, 0, 0);
       ctx.fillStyle = b.text === 'GO!' ? '#7dff9b' : '#ffd94d';

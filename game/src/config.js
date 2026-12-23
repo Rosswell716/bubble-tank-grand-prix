@@ -20,6 +20,8 @@ export const CFG = {
     [3160, 1690], [3130, 1140], [2760, 800], [2260, 700], [1960, 870],
     [1660, 690], [1150, 790], [830, 1130], [990, 1410], [860, 1690], [760, 1960],
   ],
+  // Where the start/finish line sits on the lap (fraction of its arc length).
+  finishFrac: 0.155,
   roadHalfWidth: 115, // main track half-width
   shortcutHalfWidth: 52, // the castle passage is narrow on purpose
 

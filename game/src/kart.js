@@ -40,6 +40,7 @@ export class Kart {
     // Race bookkeeping.
     this.progress = 0; // unwrapped lap progress (lap + fraction)
     this.lastFrac = 0;
+    this.lastPos = 0;
     this.lastSeg = null;
     this.sectorA = false;
     this.sectorB = false;
@@ -327,23 +328,29 @@ export class Kart {
   updateProgress(track, race) {
     const prog = track.progressAt(this.x, this.y, this.lastSeg);
     this.lastSeg = prog.seg ?? this.lastSeg;
-    let frac = prog.frac;
-    let delta = frac - this.lastFrac;
+    this.lastFrac = prog.frac;
+    // Lap position is measured from the painted start/finish line, so every kart —
+    // from whatever grid slot it started — completes a lap at that same line.
+    let pos = prog.frac - CFG.finishFrac;
+    if (pos < 0) pos += 1;
+    let delta = pos - this.lastPos;
     if (delta < -0.5) delta += 1;
     if (delta > 0.5) delta -= 1;
     const prevProgress = this.progress;
-    this.progress = Math.max(0, this.progress + delta);
-    this.lastFrac = frac;
+    // No clamp at zero: a kart on the grid sits a little behind the line, in
+    // negative progress, and that offset is what puts every lap boundary on the line.
+    this.progress = Math.max(-1, this.progress + delta);
+    this.lastPos = pos;
 
     // Sector flags must both be set before the line counts a lap.
     for (let k = 0; k < track.sectors.length; k += 1) {
-      const mark = track.sectors[k];
+      const mark = (track.sectors[k] - CFG.finishFrac + 1) % 1;
       if (crossedMark(prevProgress, this.progress, Math.floor(prevProgress) + mark)) {
         if (k === 0) this.sectorA = true;
         else this.sectorB = true;
       }
     }
-    if (this.progress >= this.lap + 1 && this.sectorA && this.sectorB) {
+    if (!this.finished && this.progress >= this.lap + 1 && this.sectorA && this.sectorB) {
       this.lap += 1;
       this.sectorA = false;
       this.sectorB = false;

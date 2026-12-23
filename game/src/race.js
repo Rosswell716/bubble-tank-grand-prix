@@ -57,7 +57,7 @@ export class Race {
   placeGrid() {
     const track = this.track;
     // Finish line arc position: a fixed fraction chosen on the bottom straight.
-    const finishFrac = 0.155;
+    const finishFrac = CFG.finishFrac;
     this.finishS = finishFrac * track.L;
     this.karts.forEach((kart, i) => {
       const row = Math.floor(i / 2);
@@ -67,7 +67,9 @@ export class Race {
       const lat = col * 52;
       kart.placeAt(q.x + q.normal.x * lat, q.y + q.normal.y * lat, q.angle);
       kart.lastFrac = (((s % track.L) + track.L) % track.L) / track.L;
-      kart.progress = kart.lastFrac - 1; // negative progress until the line is crossed for lap 1
+      // Behind the line: negative progress until the first crossing starts lap 1.
+      kart.lastPos = (kart.lastFrac - finishFrac + 1) % 1;
+      kart.progress = kart.lastPos - 1;
       kart.lastSeg = q.i;
       kart.lapStart = 0;
     });
@@ -82,9 +84,17 @@ export class Race {
     if (kart.lap >= CFG.laps) {
       this.finishKart(kart);
     } else if (kart.lap === CFG.laps - 1) {
-      this.banners.push({ text: 'FINAL LAP!', t: 0, big: true, kart });
+      // One banner for the player alone: an AI kart starting its last lap raises no
+      // banner, so two "FINAL LAP" texts can never stack into a ghost image.
+      if (kart.roster.player) this.pushBanner('FINAL LAP!', kart);
       this.onEvent('finallap', kart);
     }
+  }
+
+  /** Show a banner, replacing any earlier one with the same words. */
+  pushBanner(text, kart) {
+    this.banners = this.banners.filter((b) => b.text !== text);
+    this.banners.push({ text, t: 0, big: true, kart });
   }
 
   finishKart(kart) {
@@ -94,7 +104,7 @@ export class Race {
     this.finishOrder.push(kart);
     if (kart.roster.player) {
       this.playerFinishedAt = this.time;
-      this.banners.push({ text: 'FINISH!', t: 0, big: true, kart });
+      this.pushBanner('FINISH!', kart);
     }
     this.onEvent('finish', kart, kart.place);
   }
@@ -141,7 +151,7 @@ export class Race {
         if (n >= 1 && n <= 3) this.onEvent('count', null, n);
         if (n <= 0) {
           this.onEvent('go', null);
-          this.banners.push({ text: 'GO!', t: 0, big: true });
+          this.pushBanner('GO!', null);
         }
       }
       if (this.countdown <= 0) this.state = 'racing';

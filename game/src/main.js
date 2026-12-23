@@ -111,7 +111,7 @@ function boot() {
         // Clicking the item slot fires the item (mouse-only play).
         const k = race.karts[race.playerIndex];
         const x = 24;
-        const y = VIEW_H - 92 - 24;
+        const y = VIEW_H - 92 - 26 - 12;
         if (c.x >= x && c.x <= x + 118 && c.y >= y && c.y <= y + 118) {
           race.items.use(k, race.karts, race);
         }

@@ -80,7 +80,7 @@ export function runShot(scene, race) {
     // frame behind the sprinting field.
     const player = race.karts[race.playerIndex];
     runSteps(race, cfg.steps, 1, {
-      before: (r, i) => i > 60 * 24 && r.banners.some((b) => b.text === 'FINAL LAP!' && b.kart === player && b.t > 0.04),
+      before: (r, i) => i > 60 * 24 && r.banners.some((b) => b.text === 'FINAL LAP!' && b.kart === player && b.t > 0.3),
     });
     return;
   }

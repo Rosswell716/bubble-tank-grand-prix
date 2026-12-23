@@ -257,9 +257,8 @@ export class Renderer {
 
   bakeStartFinish(g) {
     const track = this.track;
-    // The finish line sits at finishS on the main loop; find it via a dummy race-free query.
-    // Race places it at 0.155 * L; draw checkers across the road there.
-    const s = 0.155 * track.L;
+    // The checkered start/finish line, at the lap's shared finish fraction.
+    const s = CFG.finishFrac * track.L;
     const q = track.sampleAt(s);
     g.save();
     g.translate(q.x, q.y);
