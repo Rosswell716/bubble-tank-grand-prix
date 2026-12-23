@@ -5,7 +5,8 @@
 [![reward](https://make.fun/badge/best-kart-racer-game-20261222-1600/rosswell716/bubble-tank-grand-prix/reward.svg)](https://make.fun/c/best-kart-racer-game-20261222-1600)
 
 Bubble Tank Grand Prix — a tropical fish tank kart racer built for the make.fun bounty
-["Make the best kart racer game"](https://make.fun/c/best-kart-racer-game-20261222-1600).
+["Make the best kart racer game"](https://make.fun/c/best-kart-racer-game-20261222-1600)
+([bounty page](https://make.fun/bounty/best-kart-racer-game-20261222-1600)).
 
 Eight bubble-canopy karts race three laps around a glass aquarium circuit: a sandy road
 with pebbled edges, coral and swaying seaweed, bubble boost strips, algae oil-slicks, a
